@@ -26,6 +26,7 @@ b,.sb{font-weight:590}.md{font-weight:510}
 .search .fw>svg{color:#767676;margin-right:-4px}
 .search input{flex:1;min-width:0;border:0;outline:0;background:none;height:32px}
 .search input::placeholder{color:#767676}
+.search input{text-overflow:ellipsis}
 .askb{display:flex;align-items:center;gap:7px;height:33px;padding:0 14px 0 13px;border-radius:16px;background:var(--assistant);color:#fff;font-weight:590;white-space:nowrap;flex:none}
 .askb:hover{background:var(--assistant-h)}
 .acts{display:flex;align-items:center;gap:16px;position:relative;flex:none}
@@ -285,11 +286,19 @@ const find=id=>S.active.concat(S.closed).find(t=>t.id===id);
 const tno=t=>/^\d/.test(t.id)?'#'+t.id:t.id;
 /* ---------- shell ---------- */
 const NAV=[['home','Home','home'],['tickets','Tickets','tickets'],['services','Services','services'],['incidents','Incidents','incidents'],['knowledge','Knowledge','knowledge']];
+/* Search bar shares its left edge and width with the home page's main column (Popular services), on every page */
+function alignSearch(){const p=$('#page'),s=$('.search'),m=$('.topmain');if(!p||!s)return;
+ if(innerWidth<=820){s.style.cssText='';return}
+ const c=getComputedStyle(p),pl=parseFloat(c.paddingLeft),W=p.clientWidth-pl-parseFloat(c.paddingRight),col=Math.min(W,1360),x=p.getBoundingClientRect().left+p.clientLeft+pl+(W-col)/2,t=m.getBoundingClientRect();
+ const want=W>800&&S.mode!=='dock'?col-304:col,room=t.right-$('.acts').offsetWidth-24-x;
+ s.style.cssText=`margin-left:${x-t.left}px;flex:0 0 ${Math.min(Math.max(want,440),room)}px`}
+const pageRO=new ResizeObserver(alignSearch);
 function render(){
  $('#app').innerHTML=`<div class="app"><header class="top"><button class="logo" data-a="go" data-v="home" aria-label="Service Desk home"><img src="${IMG.logo}" alt=""><span>Service Desk</span></button>
  <div class="topmain"><div class="search" role="search"><form class="fw" id="sf">${ic('search',20)}<input id="q" autocomplete="off" aria-label="Search devices, apps and requests, or ask Bamboozie" placeholder="Search devices, apps and requests, or ask Bamboozie"><button type="submit" class="askb" aria-label="Ask Bamboozie">${ic('bot',18)}<span>Ask Bamboozie</span></button></form><div id="res" style="display:contents"></div></div>
  <div class="acts"><button data-a="menu" data-v="help" aria-label="Help">${ic('help',19)}</button><button data-a="menu" data-v="bell" aria-label="Notifications">${ic('bell',19)}<span id="dot"></span></button><button data-a="menu" data-v="me" aria-label="Your account"><img src="${IMG.avatar}" alt=""></button><div id="menu"></div></div></div></header>
  <div class="body"><nav class="side" aria-label="Main">${NAV.map(n=>`<button data-a="go" data-v="${n[0]}">${ic(n[2],18)}${n[1]}</button>`).join('')}</nav><div class="stage"><main class="page" id="page"></main><div id="dockslot" style="display:contents"></div></div></div></div><div id="fullslot"></div><div id="dialog"></div><div id="toast" role="status"></div>`;
+ pageRO.disconnect();pageRO.observe($('#page'));alignSearch();
  renderPage();renderBot()}
 function renderPage(keep){const p=$('#page'),y=p.scrollTop;
  $$('.side button').forEach(b=>{const on=b.dataset.v===(S.page==='ticket'?'tickets':S.page==='article'?'knowledge':S.page);on?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')});
